@@ -1,6 +1,6 @@
 // Station G3 dual-radio mounting plate
 //
-// Holds a B&Q Station G3 motherboard, a Raspberry Pi 3 A+ in its MCU socket and
+// Holds a B&Q Station G3 motherboard, a Raspberry Pi 3 A+ or 3 Model B in its MCU socket and
 // two BQ35LORA900V1M radio boards. Radio 2 hangs past the edge of the
 // motherboard, so it gets its own arm with two posts.
 //
@@ -8,9 +8,10 @@
 // boards, change r2_x and r2_y, or set sliding = true: the posts become a separate
 // "bridge" that moves 1 mm before you tighten it.
 // PETG or ASA, 0.4 mm nozzle, 0.2 mm layers, flat side down.
-// Test fit: none yet. Sliced for a Bambu Lab P1S and checked against models of the boards.
+// Test fit: the 3 A+ plate was printed and fits. The 3 Model B plate has not been printed yet.
 //
 // Export:  openscad -o plate.stl  -D "part=\"plate\""  station-g3-dual-radio-plate.scad
+//          add  -D "pi=\"3b\""  for the Raspberry Pi 3 Model B
 //
 // Frame: origin is the middle of the motherboard's width, on top of the plate.
 //   X = along the motherboard, radio 1 antenna end is +X, Pi end is -X
@@ -21,6 +22,7 @@
 // scaled photographs and are good to about 0.5 mm.
 
 part = "assembly";      // [plate, bridge, assembly]
+pi = "3a+";             // [3a+, 3b]
 sliding = false;        // true makes the radio 2 posts a separate, adjustable part
 
 /* [Boards] */
@@ -28,11 +30,15 @@ mb_x0 = -57;            // motherboard, Pi end (photo)
 mb_x1 = 56;             // motherboard, antenna end (photo)
 mb_w  = 66;             // motherboard width (photo)
 pcb_t = 1.6;            // board thickness (calipers)
-gap_under = 5.0;        // space under the motherboard for pins and screw heads
+gap_under = pi == "3b" ? 7.0 : 5.0;   // space under the motherboard; the 3B's USB ports hang lower
 corner = [52.8, 29];    // free corner hole of the motherboard (photo)
 
 pi_far = [-78.8, 29];   // the two Pi holes past the motherboard, +/- Y (Pi drawing)
 pi_gap = 7.0;           // motherboard top to Pi underside
+// The 3B is 20 mm longer. Its USB and Ethernet jacks hang down past the motherboard, so the
+// plate stops short of them and one mounting tab moves. (Pi 3B drawing)
+pi3b_y = 32.6;          // plate edge beside the Ethernet jack, which starts at 33.2
+pi3b_x = -25.5;         // and past the last USB jack, which ends at -27.9
 
 r2_x   = [17.4, 44.4];  // radio 2 outer holes, along X (photo, 27.0 apart)
 r2_y   = 99.6;          // radio 2 outer holes, across (photo)
@@ -61,7 +67,7 @@ e = 0.01;
 board_top = gap_under + pcb_t;
 r2_under  = board_top + r2_gap - 0.2;      // a hair low, so the posts never push the board up
 y_edge = mb_w / 2;
-lugs = [[-91, -22, 0], [-91, 22, 0], [64, 14, 0], [-38, 44, 90], [2, 95, 0], [60, 95, 0]];
+lugs = [[-91, -22, 0], [-91, 22, 0], [64, 14, 0], pi == "3b" ? [-10, 62, 0] : [-38, 44, 90], [2, 95, 0], [60, 95, 0]];
 
 module rrect(x0, x1, y0, y1, r) {
     hull() for (x = [x0 + r, x1 - r], y = [y0 + r, y1 - r]) translate([x, y]) circle(r);
@@ -70,7 +76,9 @@ module slot2d(l, w, a) rotate(a) hull() for (s = [-1, 1]) translate([0, s * (l -
 
 // ---------------------------------------------------------------- plate
 module outline() {
-    offset(r = -5) offset(r = 5) {              // soft inside corners
+    c = pi == "3b" ? 2 : 0;                    // soft outside corners where the 3B cut is
+    offset(r = c) offset(delta = -c) offset(r = -5) offset(r = 5) difference() { // soft inside corners
+      union() {
         rrect(-85, mb_x1 + edge, -y_edge - edge, y_edge + edge, 6);
         rrect(8, 54, 0, 107, 6);                // arm for radio 2
         polygon([[-24, y_edge], [9, y_edge], [9, 68]]);   // brace between them
@@ -79,6 +87,8 @@ module outline() {
             translate([l[0] < -80 ? -80 : l[0] > 55 ? 50 : l[0] < -20 ? l[0] : l[0] + 14,
                        l[0] < -20 && l[0] > -80 ? 28 : l[1]]) slot2d(slot_l + 9, slot_w + 9, l[2]);
         }
+      }
+      if (pi == "3b") translate([-200, pi3b_y]) square([200 + pi3b_x, 100]);
     }
 }
 // places that must stay solid
@@ -123,9 +133,12 @@ module plate() {
         union() {
             translate([0, 0, -base_t]) linear_extrude(base_t) difference() { outline(); vents(); }
             post(corner, gap_under, 8, 11, 3);
-            for (s = [-1, 1]) {
-                post([-52.8, s * 29], gap_under, 7, 10, 3);                         // rests, no screw
-                post([pi_far[0], s * pi_far[1]], board_top + pi_gap, 6.2, 10, 4.5); // far end of the Pi
+            difference() {
+                for (s = [-1, 1]) {
+                    post([-52.8, s * 29], gap_under, 7, 10, 3);                         // rests, no screw
+                    post([pi_far[0], s * pi_far[1]], board_top + pi_gap, 6.2, 10, 4.5); // far end of the Pi
+                }
+                if (pi == "3b") translate([-100, pi3b_y - 0.05, -1]) cube([100, 20, 40]);   // feet stop at the plate edge
             }
             hook(43); hook(-20);
             translate([0, 30, -e]) cube([10, 3, gap_under + e]);                   // rest, middle of the +Y edge
@@ -187,9 +200,13 @@ module radio() {        // hole line at x = 0, board runs toward -X
 module boards() {
     color("#17171a") translate([mb_x0, -y_edge, gap_under]) cube([mb_x1 - mb_x0, mb_w, pcb_t]);
     translate([0, 0, board_top]) {
-        color("#2e8b57") translate([-82.3, -32.5, pi_gap]) cube([56, 65, 1.4]);
+        color("#2e8b57") translate([-82.3, -32.5, pi_gap]) cube([56, pi == "3b" ? 85 : 65, 1.4]);
         color("#111") translate([-32.3, -25.4, 0]) cube([5, 50.8, pi_gap]);
-        color("#b8bcc2") translate([-64.3, 21, pi_gap - 7]) cube([13.2, 14.5, 7]);              // USB-A
+        if (pi == "3b") color("#b8bcc2") {
+            for (x = [-42.7, -60.7]) translate([x, 36.8, pi_gap - 16]) cube([14.8, 17.6, 16]);  // USB-A, two high
+            translate([-79.8, 33.2, pi_gap - 13.5]) cube([15.3, 21.3, 13.5]);                   // Ethernet
+        }
+        else color("#b8bcc2") translate([-64.3, 21, pi_gap - 7]) cube([13.2, 14.5, 7]);         // USB-A
         color("#b8bcc2") translate([-82.8, -8, pi_gap - 6.5]) cube([11.5, 15, 6.5]);            // HDMI
         color("#111") translate([-22, 21, 0]) cube([9, 12, 11]);                                // DC jack
         color("#b8bcc2") translate([-8, 26, 0]) cube([9, 7.4, 3.2]);                            // USB-C

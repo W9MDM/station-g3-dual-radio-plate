@@ -1,12 +1,19 @@
 # Station G3 dual-radio mounting plate
 
-A 3D-printed plate that holds a B&Q Station G3 with a Raspberry Pi 3 A+ and **two** BQ35LORA900V1M radio boards. That is the hardware for running Meshtastic and MeshCore on one Station G3.
+A 3D-printed plate that holds a B&Q Station G3 with a Raspberry Pi and **two** BQ35LORA900V1M radio boards. That is the hardware for running Meshtastic and MeshCore on one Station G3.
 
 ![The plate with both radio boards, the Station G3 motherboard and the Raspberry Pi in place](images/assembled.png)
 
 Build guide for the whole node: [Dual-Radio Station G3: Meshtastic + MeshCore on One Device](https://nwimesh.net/dual-radio-station-g3-meshtastic-meshcore)
 
-> **Not test printed yet.** The sizes come from calipers and scaled photos of a working dual-radio G3. It slices cleanly and was checked against 3D models of the boards, but nobody has printed and fitted one. If you print it, please [open an issue](../../issues) and say how it fit.
+There are two versions, one for each Raspberry Pi:
+
+| Raspberry Pi | File | Tested? |
+|---|---|---|
+| 3 A+ | `station-g3-dual-radio-plate-pi3aplus.stl` | **Yes.** Printed, and it fits |
+| 3 Model B | `station-g3-dual-radio-plate-pi3b.stl` | **Not test printed yet.** Its screw holes are in the same places as on the 3 A+ plate |
+
+If you print the 3 Model B version, please [open an issue](../../issues) and say how it fit.
 
 ## Why it needs its own plate
 
@@ -14,9 +21,23 @@ The second radio board plugs into the G3's spare slot and hangs about 67 mm past
 
 ## Download
 
-Get `station-g3-dual-radio-plate.stl` from [release/v0.3](release/v0.3) or the [Releases page](../../releases). It is one piece, 169 x 143 x 21 mm.
+Get the file for your Pi from [release/v0.4](release/v0.4) or the [Releases page](../../releases). Each plate is one piece, 169 x 143 mm.
 
-![The printed plate on its own](images/plate.png)
+![The 3 A+ plate on its own](images/plate.png)
+
+## The Raspberry Pi 3 Model B version
+
+![The 3 Model B plate with the boards in place. The USB and Ethernet jacks hang past its edge](images/assembled-pi3b.png)
+
+The 3 Model B has the same header and screw holes as the 3 A+, but it is 20 mm longer. The Pi sits face down in the G3, so its USB and Ethernet jacks hang below it. This version makes room for them:
+
+- The plate stops short of the jacks, so cables plug straight in.
+- The G3 sits 2 mm higher, which keeps the USB jacks about 3 mm off whatever you mount the plate to.
+- One mounting slot moves. The other five are in the same place on both plates.
+
+A straight power plug fits beside the longer Pi. A right-angle plug that points toward the Pi won't.
+
+**This is for the plain 3 Model B, not the 3 B+ or the Pi 4.** The 3 B+ has a row of PoE pins that would sit right above the G3's motherboard, and we have not checked that they clear it. The Pi 4 has not been checked at all.
 
 ## Printing
 
@@ -32,7 +53,7 @@ They thread straight into the plastic. Stop when they are snug.
 |---|---|---|
 | 2 | M3 x 8 | Through the second radio board, into its two posts |
 | 1 | M3 x 8 | Free corner of the G3 motherboard |
-| 2 | M2.5 x 8 | The two Raspberry Pi holes that hang past the motherboard |
+| 2 | M2.5 x 8 | The two Raspberry Pi holes past the edge of the motherboard |
 | Up to 6 | M4 or #8 | Mounting slots |
 
 ## Putting it together
@@ -47,7 +68,7 @@ There are two slots beside the power connector for a cable tie, so the cord can'
 
 ## If something doesn't line up
 
-Open `station-g3-dual-radio-plate.scad` in [OpenSCAD](https://openscad.org/), change the number, and export again. The sizes most likely to need it:
+Open `station-g3-dual-radio-plate.scad` in [OpenSCAD](https://openscad.org/), change the number, and export again. Set `pi` to `"3a+"` or `"3b"` first. The sizes most likely to need it:
 
 | Setting | Value | How it was measured |
 |---|---|---|
@@ -55,11 +76,11 @@ Open `station-g3-dual-radio-plate.scad` in [OpenSCAD](https://openscad.org/), ch
 | `r2_x`, `r2_y` | Second radio's two screw holes | Two scaled photos, good to about 0.5 mm |
 | `mb_x0`, `mb_x1`, `mb_w` | Motherboard, 113 x 66 mm | Scaled photos |
 | `corner` | Motherboard corner hole | Scaled photos |
-| `pi_gap` | 7.0 mm, motherboard to Pi | Least certain. Photos suggest up to 8 mm, so the posts are on the short side |
+| `pi_gap` | 7.0 mm, motherboard to Pi | Scaled photos |
 
 If you only need to move the second radio's posts a little, set `sliding = true` instead. They become a separate part, `bridge`, that slides about 1 mm before you tighten it from below with two M3 x 10 screws and washers.
 
-A Raspberry Pi Zero 2 W should not need the two far posts, but this plate has not been checked with one.
+A Raspberry Pi Zero 2 W should not need the two far posts, but neither plate has been checked with one.
 
 ## License
 
