@@ -2,14 +2,15 @@
 //
 // Holds a B&Q Station G3 motherboard, a Raspberry Pi 3 A+ in its MCU socket and
 // two BQ35LORA900V1M radio boards. Radio 2 hangs past the edge of the
-// motherboard, so it gets its own arm and a separate support bridge.
+// motherboard, so it gets its own arm with two posts.
 //
-// Prints without supports. Two parts: "plate" and "bridge".
+// One piece, prints without supports. If radio 2's holes don't line up on your
+// boards, change r2_x and r2_y, or set sliding = true: the posts become a separate
+// "bridge" that moves 1 mm before you tighten it.
 // PETG or ASA, 0.4 mm nozzle, 0.2 mm layers, flat side down.
 // Test fit: none yet. Sliced for a Bambu Lab P1S and checked against models of the boards.
 //
 // Export:  openscad -o plate.stl  -D "part=\"plate\""  station-g3-dual-radio-plate.scad
-//          openscad -o bridge.stl -D "part=\"bridge\"" station-g3-dual-radio-plate.scad
 //
 // Frame: origin is the middle of the motherboard's width, on top of the plate.
 //   X = along the motherboard, radio 1 antenna end is +X, Pi end is -X
@@ -17,10 +18,10 @@
 //   Z = up, 0 is the top face of the plate
 //
 // Every size below was measured from real boards. "Photo" values come from
-// scaled photographs and are good to about 0.5 mm, which is why the bridge
-// screws have room to move.
+// scaled photographs and are good to about 0.5 mm.
 
-part = "assembly";      // [plate, bridge, assembly, print]
+part = "assembly";      // [plate, bridge, assembly]
+sliding = false;        // true makes the radio 2 posts a separate, adjustable part
 
 /* [Boards] */
 mb_x0 = -57;            // motherboard, Pi end (photo)
@@ -40,7 +41,7 @@ r2_gap = 11.8;          // motherboard top to radio 2 underside (calipers)
 /* [Plate] */
 base_t = 3.2;           // plate thickness
 edge   = 3;             // plate past the board edge
-pad_t  = 2.4;           // raised pad under the bridge
+pad_t  = 2.4;           // raised pad under the bridge (sliding only)
 hook_lip = 1.6;         // how far the two hooks reach over the board
 fit    = 0.3;           // clearance around the board
 lip_fit = 0.15;         // clearance above it, under the hooks
@@ -58,7 +59,7 @@ washer_h = 2.6;
 $fn = 64;
 e = 0.01;
 board_top = gap_under + pcb_t;
-r2_under  = board_top + r2_gap;
+r2_under  = board_top + r2_gap - 0.2;      // a hair low, so the posts never push the board up
 y_edge = mb_w / 2;
 lugs = [[-91, -22, 0], [-91, 22, 0], [64, 14, 0], [-38, 44, 90], [2, 95, 0], [60, 95, 0]];
 
@@ -130,12 +131,14 @@ module plate() {
             translate([0, 30, -e]) cube([10, 3, gap_under + e]);                   // rest, middle of the +Y edge
             translate([mb_x1 - 3.5, -19, -e]) cube([3.5 + fit + 2.4, 10, gap_under + e]);          // end stop
             translate([mb_x1 + fit, -19, -e]) cube([2.4, 10, board_top + e]);
-            translate([0, 0, -e]) linear_extrude(pad_t + e)
+            if (sliding) translate([0, 0, -e]) linear_extrude(pad_t + e)
                 hull() for (x = r2_x) translate([x, r2_y]) circle(d = 13);          // bridge pad
+            else translate([0, 0, -e]) r2_posts(r2_under + e);
         }
         pilot(corner, gap_under, m3_pilot, gap_under + base_t - 1);
         for (s = [-1, 1]) pilot([pi_far[0], s * pi_far[1]], board_top + pi_gap, m25_pilot, 9);
-        for (x = r2_x) translate([x, r2_y, -base_t - e]) {
+        if (!sliding) for (x = r2_x) pilot([x, r2_y], r2_under, m3_pilot, 10);
+        if (sliding) for (x = r2_x) translate([x, r2_y, -base_t - e]) {
             cylinder(d = adjust_d, h = 20);
             cylinder(d = washer_d, h = washer_h + e);
             // one bridged layer so the ceiling of the recess prints cleanly
@@ -152,17 +155,18 @@ module plate() {
     }
 }
 
-// ---------------------------------------------------------------- bridge
+// ---------------------------------------------------------------- radio 2 support
+module r2_posts(h) {
+    for (x = r2_x) translate([x, r2_y, 0]) {
+        cylinder(d = 7.2, h = h);
+        cylinder(d1 = 12, d2 = 7.2, h = 7);
+    }
+    translate([r2_x[0], r2_y - 3, 0]) cube([r2_x[1] - r2_x[0], 6, 4]);              // stays clear of the SMA jack
+}
 bridge_h = r2_under - pad_t;
 module bridge() {
     difference() {
-        union() {
-            for (x = r2_x) translate([x, r2_y, 0]) {
-                cylinder(d = 7.2, h = bridge_h);
-                cylinder(d1 = 12, d2 = 7.2, h = 7);
-            }
-            translate([r2_x[0], r2_y - 3, 0]) cube([r2_x[1] - r2_x[0], 6, 4]);      // stays clear of the SMA jack
-        }
+        r2_posts(bridge_h);
         for (x = r2_x) translate([x, r2_y, 0]) {
             translate([0, 0, bridge_h - 7.5]) cylinder(d = m3_pilot, h = 8);
             translate([0, 0, -1]) cylinder(d = m3_pilot, h = 8);
@@ -199,5 +203,4 @@ module boards() {
 
 if (part == "plate") translate([0, 0, base_t]) plate();
 else if (part == "bridge") translate([-30.9, -r2_y, 0]) bridge();
-else if (part == "print") { translate([0, 0, base_t]) plate(); translate([-66, 74, 0]) translate([-30.9, -r2_y, 0]) bridge(); }
-else { color("#d92b2b") plate(); color("#e0b43a") translate([0, 0, pad_t]) bridge(); boards(); }
+else { color("#d92b2b") plate(); if (sliding) color("#e0b43a") translate([0, 0, pad_t]) bridge(); boards(); }
