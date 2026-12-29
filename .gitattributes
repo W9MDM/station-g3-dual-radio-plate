@@ -1,0 +1,10 @@
+# R25: one line-ending policy, fixed here, never as a side effect of an edit.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.stl binary
+*.3mf binary
